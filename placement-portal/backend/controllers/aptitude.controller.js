@@ -1,7 +1,7 @@
 import AptitudeTest from '../models/AptitudeTest.js';
 import TestResult from '../models/TestResult.js';
 import { asyncHandler, HttpError } from '../middleware/auth.js';
-import { askAI, aiEnabled } from '../services/ai.js';
+import { askAI, askAIJson, aiEnabled } from '../services/ai.js';
 import { studentStats } from '../utils/stats.js';
 
 export const listTests = asyncHandler(async (req, res) => {
@@ -102,3 +102,107 @@ export const recommendations = asyncHandler(async (req, res) => {
   }
   res.json({ weakTopics: weak, suggested, aiAdvice, aiError });
 });
+
+
+export const generateTest = asyncHandler(async (req, res) => {
+  if (!aiEnabled()) {
+    throw new HttpError(503, 'AI is not configured.');
+  }
+
+  const {
+    category = 'Quantitative',
+    count = 10,
+    type = 'practice',
+  } = req.body;
+
+  const categories = ['Quantitative', 'Logical', 'Verbal', 'Mixed'];
+
+  if (!categories.includes(category)) {
+    throw new HttpError(400, 'Invalid aptitude category.');
+  }
+
+  if (!Number.isInteger(count) || count < 5 || count > 15) {
+    throw new HttpError(400, 'Question count must be between 5 and 15.');
+  }
+
+  if (!['practice', 'mock'].includes(type)) {
+    throw new HttpError(400, 'Invalid test type.');
+  }
+
+  const generated = await askAIJson(
+    `You are an expert campus placement aptitude test creator.
+Generate original questions inspired by common real-world Indian
+campus placement assessment patterns.
+
+Return JSON with:
+{
+  "title": "Test title",
+  "topic": "Main topic",
+  "questions": [
+    {
+      "text": "Question",
+      "options": ["A", "B", "C", "D"],
+      "correctIndex": 0,
+      "explanation": "Detailed explanation",
+      "topic": "Specific topic"
+    }
+  ]
+}
+
+Rules:
+- Generate exactly the requested number of questions.
+- Each question must have exactly four options.
+- correctIndex must be 0, 1, 2, or 3.
+- Ensure the correct answer is actually correct.
+- Include a useful explanation.
+- Do not copy proprietary question banks.
+- Make questions suitable for campus placements.
+- Return valid JSON only.`,
+    `Generate ${count} ${category} aptitude questions.
+Test type: ${type}.
+Use a balanced placement-test difficulty level.`,
+    { maxTokens: 4500 }
+  );
+
+  if (
+    !generated ||
+    !Array.isArray(generated.questions) ||
+    generated.questions.length !== count
+  ) {
+    throw new HttpError(502, 'AI generated an invalid test. Please try again.');
+  }
+
+  const valid = generated.questions.every((q) =>
+    typeof q.text === 'string' &&
+    Array.isArray(q.options) &&
+    q.options.length === 4 &&
+    Number.isInteger(q.correctIndex) &&
+    q.correctIndex >= 0 &&
+    q.correctIndex < 4
+  );
+
+  if (!valid) {
+    throw new HttpError(502, 'AI generated invalid questions. Please try again.');
+  }
+
+  const test = await AptitudeTest.create({
+    title: generated.title || `${category} AI Practice Test`,
+    category,
+    topic: generated.topic || category,
+    type,
+    durationMins: Math.max(5, Math.ceil(count * 1.5)),
+    questions: generated.questions,
+  });
+
+  res.status(201).json({
+    message: 'Aptitude test generated successfully.',
+    test: {
+      _id: test._id,
+      title: test.title,
+      category: test.category,
+      type: test.type,
+      questionCount: test.questions.length,
+    },
+  });
+});
+

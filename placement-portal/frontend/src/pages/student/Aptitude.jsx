@@ -10,6 +10,27 @@ const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s %
 export default function Aptitude() {
   const { toast } = useApp();
   const [filters, setFilters] = useState({ category: '', type: '', search: '' });
+  const [genCategory, setGenCategory] = useState('Quantitative');
+  const [genType, setGenType] = useState('practice');
+const [genCount, setGenCount] = useState(10);
+const [genBusy, setGenBusy] = useState(false);
+
+const generateTest = async () => {
+  setGenBusy(true);
+  try {
+    const { data } = await api.post('/student/aptitude/generate', {
+      category: genCategory,
+      count: Number(genCount),
+      type: genType,
+    });
+    toast(data.message, 'success');
+    tests.reload();
+  } catch (err) {
+    toast(errMsg(err), 'error');
+  } finally {
+    setGenBusy(false);
+  }
+};
   const tests = useLoad(async () => (await api.get('/student/aptitude/tests', { params: filters })).data, [filters.category, filters.type, filters.search]);
   const recs = useLoad(async () => (await api.get('/student/aptitude/recommendations')).data);
   const [aiAdvice, setAiAdvice] = useState(null);
@@ -110,6 +131,65 @@ export default function Aptitude() {
   return (
     <>
       <PageHeader title="Aptitude preparation" subtitle="Topic-wise practice, timed quizzes and mock placement tests." />
+
+<div className="card mb-5">
+  <div className="mb-3 flex items-center gap-2">
+    <Sparkles size={20} className="text-violet-500" />
+    <h2 className="font-semibold">Generate AI Aptitude Test</h2>
+  </div>
+
+  <p className="mb-4 text-sm text-slate-500">
+    Generate original placement-style questions using Gemini AI.
+  </p>
+
+  <div className="mb-4">
+  <label className="mb-2 block text-sm font-medium">
+    Test type
+  </label>
+  <select
+    className="input"
+    value={genType}
+    onChange={(e) => setGenType(e.target.value)}
+  >
+    <option value="practice">Practice Test</option>
+    <option value="mock">Mock Placement Test</option>
+  </select>
+</div>
+
+
+  <div className="mb-4 grid gap-3 sm:grid-cols-2">
+    <select
+      className="input"
+      value={genCategory}
+      onChange={(e) => setGenCategory(e.target.value)}
+    >
+      <option value="Quantitative">Quantitative</option>
+      <option value="Logical">Logical Reasoning</option>
+      <option value="Verbal">Verbal Ability</option>
+      <option value="Mixed">Mixed</option>
+    </select>
+
+    <select
+      className="input"
+      value={genCount}
+      onChange={(e) => setGenCount(Number(e.target.value))}
+    >
+      <option value={5}>5 Questions</option>
+      <option value={10}>10 Questions</option>
+      <option value={15}>15 Questions</option>
+    </select>
+  </div>
+
+  <button
+    className="btn-primary"
+    onClick={generateTest}
+    disabled={genBusy}
+  >
+    {genBusy ? <Spinner /> : <Sparkles size={16} />}
+    {genBusy ? 'Generating questions...' : 'Generate Test'}
+  </button>
+</div>
+
       <div className="mb-5 grid gap-5 lg:grid-cols-3">
         <div className="card lg:col-span-2">
           <div className="mb-2 flex items-center justify-between"><h2 className="font-semibold">Recommended for you</h2>

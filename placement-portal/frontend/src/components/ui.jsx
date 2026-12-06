@@ -83,24 +83,39 @@ export const Badge = ({ color = 'gray', children }) => (
 
 export const statusColor = (s) => ({ applied: 'blue', shortlisted: 'amber', selected: 'green', rejected: 'red', upcoming: 'blue', closed: 'gray', completed: 'green', Easy: 'green', Medium: 'amber', Hard: 'red', solved: 'green', attempted: 'amber', todo: 'gray' }[s] || 'gray');
 
+
 export function Modal({ title, onClose, children, wide }) {
   useEffect(() => {
     const h = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`card mt-10 w-full animate-fadeUp ${wide ? 'max-w-3xl' : 'max-w-lg'}`}>
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-2 sm:p-4 backdrop-blur-sm"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className={`card w-full animate-fadeUp ${
+        wide
+          ? 'max-w-7xl min-h-[90vh] max-h-[96vh] overflow-y-auto'
+          : 'max-w-lg max-h-[90vh] overflow-y-auto'
+      }`}>
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-semibold">{title}</h3>
-          <button onClick={onClose} className="rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800"><X size={18} /></button>
+          <button
+            onClick={onClose}
+            className="rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            <X size={18} />
+          </button>
         </div>
         {children}
       </div>
     </div>
   );
 }
+
 
 export const Field = ({ label, children }) => (
   <label className="block"><span className="label">{label}</span>{children}</label>

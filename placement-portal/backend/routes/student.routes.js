@@ -32,15 +32,18 @@ r.post('/interview/:id/answer', interview.answer);
 r.post('/interview/:id/finish', interview.finish);
 r.delete('/interview/:id', interview.remove);
 
+r.post('/aptitude/generate', apt.generateTest);
 r.get('/aptitude/tests', apt.listTests);
 r.get('/aptitude/tests/:id', apt.getTest);
 r.post('/aptitude/tests/:id/submit', apt.submitTest);
 r.get('/aptitude/results', apt.myResults);
 r.get('/aptitude/recommendations', apt.recommendations);
 
+r.post('/coding/generate', coding.generate);
 r.get('/coding', coding.list);
 r.get('/coding/progress', coding.progress);
 r.get('/coding/recommendations', coding.recommendations);
+r.post('/coding/run', coding.runCode);
 r.post('/coding/:id/submit', coding.submit);
 r.delete('/coding/:id/submit', coding.unmark);
 
